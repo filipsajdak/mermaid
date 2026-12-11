@@ -55,7 +55,7 @@ describe('ER through the public API (#134)', () => {
   });
 });
 
-describe('the gap between ER entities on one rank (D908, mermaid-v13#1172)', () => {
+describe('the gap between ER entities on one rank (D917, mermaid-v13#1172)', () => {
   // A, C and E share a rank.
   const PAIRS = 'erDiagram\n  A ||--|| B : x\n  C ||--|| D : y\n  E ||--|| F : z\n';
   const BOX =

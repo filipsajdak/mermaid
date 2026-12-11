@@ -4498,7 +4498,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "Not set, or set to 140 (the default), entities on one rank are 40 px apart, as v12 drew them: v12 did not read this key (D908). Any other value is the gap in px. Text output keeps its own gap unless another value is set."
+            "reason": "Not set, or set to 140 (the default), entities on one rank are 40 px apart, as v12 drew them: v12 did not read this key (D917). Any other value is the gap in px. Text output keeps its own gap unless another value is set."
           }
         },
         "rankSpacing": {
