@@ -222,7 +222,7 @@ describe('entity tables in px', () => {
     expect(big.height).toBeGreaterThan(plain.height);
   });
 
-  it("takes er.nodeSpacing and er.rankSpacing as px config; unset, v12's node gap (D920)", () => {
+  it("takes er.nodeSpacing and er.rankSpacing as px config; unset, v12's node gap (D921)", () => {
     expect(lay('erDiagram\n  A ||--o{ B : x\n', pxProfile).graph.spacing).toEqual({
       ...pxProfile.builder.spacing,
       node: 40,
@@ -253,7 +253,7 @@ describe('entity tables in px', () => {
     expect(lay(src, cellProfile(), { er: { minEntityWidth: 120 } }).graph.nodes[0]).toMatchObject({
       width: 15,
     });
-    // In px the defaults count, but nodeSpacing 140 is not set and draws v12's 40 (D920).
+    // In px the defaults count, but nodeSpacing 140 is not set and draws v12's 40 (D921).
     const px = lay(src, pxProfile, defaults).graph;
     expect(px.spacing).toMatchObject({ node: 40, rank: 80 });
     expect(px.nodes[0]).toMatchObject({ width: 100 });
