@@ -1,0 +1,20 @@
+---
+description: >-
+  Three relations between two shapes with a boundary's name between them,
+  where only the middle line would cross the name. Each is drawn on a line
+  of its own, a full step from the next: the middle one moves aside past the
+  name and not onto another, which would read as one relation with an
+  arrowhead at each end.
+---
+C4Context
+  title Repeated relations past a boundary's name
+  Boundary(shop, "Shop", "") {
+    System(web, "Web shop")
+  }
+  Boundary(it, "IT", "") {
+    System(erp, "ERP")
+  }
+  Rel(web, erp, "Orders")
+  Rel(web, erp, "Stock")
+  Rel(erp, web, "Prices")
+  UpdateLayoutConfig($c4ShapeInRow="1", $c4BoundaryInRow="1")

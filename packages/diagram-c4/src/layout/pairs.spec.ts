@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { C4_METRICS as M } from './metrics.ts';
 import { pairPlaces, stackOf } from './pairs.ts';
 import type { Outline } from './shapes.ts';
 
@@ -67,7 +68,31 @@ describe('pairPlaces tags (D679)', () => {
       { a, b },
       { a, b },
     ]))
-      expect(p).toEqual({ shift: p.shift });
+      expect(p).toEqual({ shift: p.shift, group: { count: 2, step: 2 * M.pairShift } });
+  });
+});
+
+describe('pairPlaces groups (mermaid-v13#680)', () => {
+  it('tells each line of a group how many they are and their step, and a lone line nothing', () => {
+    const [a, b, c] = [box(0, TALL), box(300, TALL), box(600, TALL)];
+    const group = { count: 3, step: 2 * M.pairShift };
+    // The third is drawn from the other shape, so its own normal points the other way.
+    const places = pairPlaces([
+      { a, b },
+      { a, b },
+      { a: b, b: a },
+      { a: b, b: c },
+    ]);
+    expect(places).toEqual([
+      { shift: group.step, group },
+      { shift: 0, group },
+      { shift: group.step, group },
+      { shift: 0 },
+    ]);
+  });
+
+  it('tells the lines of a group that carry tags too, with the step their tags set', () => {
+    for (const p of lines(TALL, 3)) expect(p.group).toEqual({ count: 3, step: STEP });
   });
 });
 

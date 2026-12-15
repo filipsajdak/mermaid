@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { C4_METRICS as M } from './metrics.ts';
+import { pairPlaces } from './pairs.ts';
 import { Lanes, route, Work } from './route.ts';
 import type { Outline } from './shapes.ts';
 
@@ -32,6 +33,100 @@ describe('c4 router past a boundary header (mermaid-v13#997)', () => {
 
   it('goes round with a relation that is one of a pair, whose place is planned', () => {
     expect(route(a, b, { shift: M.laneStep, ...around, lanes: fresh() }).kind).toBe('bent');
+  });
+
+  it('moves the middle one of three a step clear of the other two, which stay straight', () => {
+    // Only the middle line of the three crosses this header's text.
+    const narrow: Outline = { ...box(45, 150, 10, 20), form: 'header' };
+    const step = 2 * M.pairShift;
+    for (const [from, to] of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      const ends = [
+        { a, b },
+        { a: from, b: to },
+        { a, b },
+      ];
+      const lanes = fresh();
+      const routes = pairPlaces(ends).map((place, k) =>
+        route(ends[k]!.a, ends[k]!.b, { ...place, others: [a, b], headers: [narrow], lanes })
+      );
+      expect(routes.map((r) => r.kind)).toEqual(['line', 'line', 'line']);
+      const xs = routes.map((r) => r.points[0]!).sort((p, q) => p - q);
+      expect(Math.min(xs[1]! - xs[0]!, xs[2]! - xs[1]!)).toBeGreaterThanOrEqual(step);
+    }
+  });
+
+  it('keeps five apart where the three in the middle cross the header', () => {
+    const wide: Outline = { ...box(30, 150, 40, 20), form: 'header' };
+    const lanes = fresh();
+    const routes = pairPlaces(Array.from({ length: 5 }, () => ({ a, b }))).map((place) =>
+      route(a, b, { ...place, others: [a, b], headers: [wide], lanes })
+    );
+    expect(routes.map((r) => r.kind)).toEqual(['line', 'bent', 'line', 'bent', 'line']);
+    const xs = routes.filter((r) => r.kind === 'line').map((r) => r.points[0]!);
+    xs.sort((p, q) => p - q);
+    expect(Math.min(xs[1]! - xs[0]!, xs[2]! - xs[1]!)).toBeGreaterThanOrEqual(2 * M.pairShift);
+  });
+
+  /** Three lines between two boxes `width` wide, a header 10 wide across the middle one. */
+  const threeBetween = (width: number) => {
+    const [top, bottom] = [box(0, 0, width, 50), box(0, 300, width, 50)];
+    const name: Outline = { ...box(width / 2 - 5, 150, 10, 20), form: 'header' };
+    const lanes = fresh();
+    const ends = Array.from({ length: 3 }, () => ({ a: top, b: bottom }));
+    return pairPlaces(ends)
+      .map((place) =>
+        route(top, bottom, { ...place, others: [top, bottom], headers: [name], lanes })
+      )
+      .map((r) => r.points[0]!);
+  };
+
+  it('stands beside another of its group, `near` off it, where no place is a step clear', () => {
+    const width = 60;
+    const [first, middle, last] = threeBetween(width);
+    const gap = Math.min(Math.abs(middle! - first!), Math.abs(middle! - last!));
+    expect(gap).toBeGreaterThanOrEqual(M.near);
+    expect(gap).toBeLessThan(2 * M.pairShift);
+    // The nearest such place to the middle, on the side tried first.
+    expect(width / 2 - middle!).toBe(3 * M.laneStep);
+  });
+
+  it('takes a place next to a line of its group that the header sends round', () => {
+    // The header lies across the middle line and one of the other two, half a pixel past each.
+    const across: Outline = { ...box(49.5, 150, 15, 20), form: 'header' };
+    const lanes = fresh();
+    const routes = pairPlaces(Array.from({ length: 3 }, () => ({ a, b }))).map((place) =>
+      route(a, b, { ...place, others: [a, b], headers: [across], lanes })
+    );
+    const straight = routes.filter((r) => r.kind === 'line').map((r) => r.points[0]!);
+    const middle = a.x + a.width / 2;
+    expect(straight.sort((p, q) => p - q)).toEqual([
+      middle - 2 * M.pairShift,
+      middle + 3 * M.laneStep,
+    ]);
+  });
+
+  it('keeps its own place through the header where every other is on a line of its group', () => {
+    const width = 50;
+    expect(threeBetween(width)).toEqual([
+      width / 2 - 2 * M.pairShift,
+      width / 2,
+      width / 2 + 2 * M.pairShift,
+    ]);
+  });
+
+  it('takes the middle line next to a line of its group that goes round, as a lone line', () => {
+    // Both outer lines cross this header and go round, so their planned places stay empty.
+    const wide: Outline = { ...box(30, 150, 40, 20), form: 'header' };
+    const lanes = fresh();
+    const [, middle] = pairPlaces(Array.from({ length: 3 }, () => ({ a, b }))).map((place) =>
+      route(a, b, { ...place, others: [a, b], headers: [wide], lanes })
+    );
+    const alone = route(a, b, { shift: 0, others: [a, b], headers: [wide], lanes: fresh() });
+    expect(middle!.points).toEqual(alone.points);
+    expect(alone.kind).toBe('line');
   });
 
   it('crosses the header as before where the only way round runs against an element', () => {

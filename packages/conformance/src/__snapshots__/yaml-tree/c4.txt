@@ -45,6 +45,7 @@ e2e/diagrams/c4/nightly-check/rel-long-forms.mmd 1 f25ca6c2bb888021
 e2e/diagrams/c4/nightly-check/relationships/bidirectional-relationship.mmd 1 6e12e4d94c953f07
 e2e/diagrams/c4/nightly-check/relationships/blocked-diagonal-relations.mmd 1 d81b1eb2a274f585
 e2e/diagrams/c4/nightly-check/relationships/rel-back.mmd 1 669a5a636ce1cf33
+e2e/diagrams/c4/nightly-check/relationships/repeated-relations-past-header.mmd 1 9d0f2c13dc0ceb87
 e2e/diagrams/c4/nightly-check/relationships/technology-and-description.mmd 1 da08afbeeda8d591
 e2e/diagrams/c4/nightly-check/sprite-attribute-not-rendered.mmd 1 71b8416973f753ea
 e2e/diagrams/c4/nightly-check/styling/boundary-bg-dark.mmd 1 9568463cbaf1be8c
