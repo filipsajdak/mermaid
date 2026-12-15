@@ -61,9 +61,9 @@ import type { Exclusion } from './d452.ts';
 /**
  * The e2e fixtures under `e2e/diagrams/c4` (the 32 of 12.2.0's corpus, #538's 12, #539's 2,
  * #542's 14 baselines, #683's 3, #739's 1, #681's 1, #680's 3, #730's 5, #774's 2, #1400's 2,
- * #1542's 1 and #1544's 1).
+ * #1542's 1, #1544's 1 and `repeated-relations-past-header`).
  */
-const E2E_FIXTURES = 82;
+const E2E_FIXTURES = 83;
 
 /** The sources each D452 exclusion covers as they are (not in a variant), in corpus order. */
 const D452_EXCLUDED: Record<Exclusion, string[]> = {

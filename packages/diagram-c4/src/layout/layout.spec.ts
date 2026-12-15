@@ -737,6 +737,24 @@ describe('c4 relations (D455)', () => {
     }
   });
 
+  it('draws each of three relations past a header on a line of its own, a step apart', () => {
+    for (const [themeName, drawn] of themes) {
+      const { model, config } = fixture(
+        'nightly-check/relationships/repeated-relations-past-header'
+      );
+      const layout = layoutC4(model, c4TestContext(config, drawn));
+      expect(
+        layout.relations.map((r) => r.route),
+        themeName
+      ).toEqual(['line', 'line', 'line']);
+      const xs = layout.relations.map((r) => r.points[0]!.x).sort((p, q) => p - q);
+      expect(Math.min(xs[1]! - xs[0]!, xs[2]! - xs[1]!), themeName).toBeGreaterThanOrEqual(
+        2 * M.pairShift
+      );
+      expect(c4HeaderCrossings(layout), themeName).toEqual([]);
+    }
+  });
+
   it('draws arrowheads as v12: Rel_Back at the start only, BiRel at both', () => {
     const layout = sound(
       'C4Context\nSystem(a, "A")\nSystem(b, "B")\nSystem(c, "C")\nRel_Back(a, b, "x")\nBiRel(b, c, "y")'

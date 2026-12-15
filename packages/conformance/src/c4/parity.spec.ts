@@ -155,6 +155,6 @@ const DIFFERING = {
   quote: 13,
   direction: 33,
   'v12 has no direction': 44,
-  'as-listed': 361,
+  'as-listed': 368,
   'title trimmed': 54,
 };
