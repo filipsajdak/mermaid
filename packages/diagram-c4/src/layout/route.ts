@@ -585,9 +585,17 @@ function loop(a: Outline, { nth, count }: LoopPlace): Route {
   };
 }
 
+/** The lines between two shapes: how many, and the step from each to the next (`pairPlaces`). */
+export interface PairGroup {
+  readonly count: number;
+  readonly step: number;
+}
+
 /** How a relation is routed: its sideways shift, the shapes to steer clear of, and the lanes taken. */
 export interface RouteOptions {
   readonly shift: number;
+  /** The lines between the two shapes that this one is one of; left out for the only one. */
+  readonly group?: PairGroup;
   /** A self-loop's place among the loops on its shape; the only one when left out. */
   readonly loop?: LoopPlace;
   /** Undefined once the budget is spent: the line goes straight. */
@@ -604,12 +612,12 @@ export interface RouteOptions {
  * budget). `lanes` holds what the routes before it take up, so that this one keeps apart from them.
  */
 export function route(a: Outline, b: Outline, options: RouteOptions): Route {
-  const { shift, others, headers = [], lanes } = options;
+  const { shift, group, others, headers = [], lanes } = options;
   if (a === b) return loop(a, options.loop ?? ONE_LOOP);
   const along = (blocks: readonly Outline[] | undefined, on: Lanes): Route => {
     const line = connect(a, b, shift);
     return (
-      (blocks && around({ a, b, others: blocks, lanes: on, line, shift })) ??
+      (blocks && around({ a, b, others: blocks, lanes: on, line, shift, group })) ??
       straight(line, shift, on)
     );
   };
@@ -649,26 +657,90 @@ interface Around {
   readonly line: Line;
   /** The sideways shift `line` already has, among the relations of its pair. */
   readonly shift: number;
+  /** The lines between the two shapes that `line` is one of. */
+  readonly group: PairGroup | undefined;
 }
 
 /**
  * The straight line from a to b moved sideways past the headers in its way (#997), where they
- * alone block it and it is not already one of a pair: the nearest to the middle, within the room
- * the two shapes share, that keeps `M.near` from every other box and off the lanes taken.
+ * alone block it and it runs down the middle (the only line between the two shapes, or the middle
+ * one of an odd group): the nearest to the middle, within the room the two shapes share, that
+ * keeps `M.near` from every other box and off the lanes taken, and that the other lines of its
+ * group leave it ({@link amongGroup}).
  */
 function pastHeaders(
-  { a, b, others, lanes, shift }: Around,
+  { a, b, others, lanes, line, shift, group }: Around,
   inTheWay: (o: Outline) => boolean
 ): Line | undefined {
   if (shift !== 0 || others.some((o) => o.form !== 'header' && inTheWay(o))) return undefined;
-  const room = pairRoom(a, b);
   const rest = others.filter((o) => o !== a && o !== b);
-  for (let k = 1; !lanes.work.done && Math.ceil(k / 2) * M.laneStep <= room; k++) {
-    const line = connect(a, b, (k & 1 ? 1 : -1) * Math.ceil(k / 2) * M.laneStep);
-    lanes.work.charge(rest.length);
-    if (rest.every((o) => !crosses(line, grown(o, M.near))) && lanes.freePath(line)) return line;
+  const kept = group ? straightPlaces(a, b, group, rest, lanes.work) : [];
+  return amongGroup(clearBeside(a, b, rest, lanes), kept, group?.step ?? 0, line);
+}
+
+/**
+ * The first of `clear` that stands a `step` from every line of the group that stays straight
+ * (`kept`, as shifts from the middle). Where they leave no such place, the first that keeps
+ * `M.near` from them (closer, two lines read as one); and where they leave none of those either,
+ * the `planned` line through the header, whose place is no other line's.
+ */
+function amongGroup(
+  clear: Iterable<[number, Line]>,
+  kept: readonly number[],
+  step: number,
+  planned: Line
+): Line | undefined {
+  let beside: Line | undefined;
+  let crowdedOut = false;
+  for (const [by, line] of clear) {
+    const off = Math.min(...kept.map((place) => Math.abs(by - place)));
+    if (off >= step) return line;
+    if (off >= M.near) beside ??= line;
+    crowdedOut = true;
   }
-  return undefined;
+  return beside ?? (crowdedOut ? planned : undefined);
+}
+
+/**
+ * The straight lines beside the one from a to b that keep `M.near` from every box of `rest` and
+ * off the lanes taken, each with its shift from the middle: nearest first, within the room the
+ * two shapes share, while the budget lasts.
+ */
+function* clearBeside(
+  a: Outline,
+  b: Outline,
+  rest: readonly Outline[],
+  lanes: Lanes
+): Generator<[number, Line]> {
+  const room = pairRoom(a, b);
+  for (let k = 1; !lanes.work.done && Math.ceil(k / 2) * M.laneStep <= room; k++) {
+    const by = (k & 1 ? 1 : -1) * Math.ceil(k / 2) * M.laneStep;
+    const line = connect(a, b, by);
+    lanes.work.charge(rest.length);
+    if (rest.every((o) => !crosses(line, grown(o, M.near))) && lanes.freePath(line))
+      yield [by, line];
+  }
+}
+
+/**
+ * Where the other lines of an odd group stand, as shifts from its middle line, for those whose
+ * planned line nothing blocks: they are drawn straight on it, whenever they are routed.
+ */
+function straightPlaces(
+  a: Outline,
+  b: Outline,
+  { count, step }: PairGroup,
+  rest: readonly Outline[],
+  work: Work
+): number[] {
+  const places: number[] = [];
+  for (let nth = 1; nth <= (count - 1) / 2; nth++)
+    for (const place of [nth * step, -nth * step]) {
+      const line = connect(a, b, place);
+      work.charge(rest.length);
+      if (rest.every((o) => !crosses(line, sidesOf(o)))) places.push(place);
+    }
+  return places;
 }
 
 /** The sides of `box`, moved out by `by`. */
@@ -683,13 +755,13 @@ function grown(box: Outline, by: number): Sides {
  * when nothing is in the way, when one holds the other, when no path is clear, or once the budget
  * is spent.
  */
-function around({ a, b, others, lanes, line, shift }: Around): Route | undefined {
+function around({ a, b, others, lanes, line, shift, group }: Around): Route | undefined {
   const [sx, sy, ex, ey] = line;
   const inTheWay = (o: Outline): boolean =>
     o !== a && o !== b && hitRect(sidesOf(o), { x: sx, y: sy }, { x: ex - sx, y: ey - sy }) <= 1;
   lanes.work.charge(others.length);
   if (contains(a, b) || contains(b, a) || !others.some(inTheWay)) return undefined;
-  const past = pastHeaders({ a, b, others, lanes, line, shift }, inTheWay);
+  const past = pastHeaders({ a, b, others, lanes, line, shift, group }, inTheWay);
   if (past) return straight(past, 0, lanes);
   const upright = sx === ex;
   if (upright || sy === ey) return detour({ a, b, others, lanes, upright, line, inTheWay });

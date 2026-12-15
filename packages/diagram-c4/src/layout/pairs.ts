@@ -4,7 +4,7 @@
  * spaced a tag from the next (#955 review).
  */
 import { C4_METRICS as M } from './metrics.ts';
-import { pairRoom, type LoopPlace } from './route.ts';
+import { pairRoom, type LoopPlace, type PairGroup } from './route.ts';
 import type { Outline } from './shapes.ts';
 
 /** Where a relation runs among the others between the same two shapes. */
@@ -13,6 +13,8 @@ export interface Place {
   readonly shift: number;
   /** A self-loop's place among the loops on its shape. */
   readonly loop?: LoopPlace;
+  /** The lines between its two shapes that it is one of; left out for the only one. */
+  readonly group?: PairGroup;
   /**
    * One of several tagged lines across between two shapes (D679): its tag belongs on its line,
    * and one that leaves it is crowded.
@@ -105,7 +107,8 @@ function placeIn(g: Between, nth: number, a: Outline): Place {
   );
   const side = ((g.count - 1) / 2 - nth) * g.step;
   const shift = a === g.a ? side : -side;
-  return tagged ? { shift, ...tagPlace(g, nth, a) } : { shift };
+  const group = { count: g.count, step: g.step };
+  return tagged ? { shift, group, ...tagPlace(g, nth, a) } : { shift, group };
 }
 
 /** How a tagged line's tag stands: on its line a tag apart, staggered, or squeezed (D679). */
